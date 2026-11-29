@@ -2,6 +2,7 @@
 
 | File | Description | Notes |
 |---------|------------------|----------------|
+| scratch_agents_02.py | New functions added to the basic ReAct agent harness | |
 | 05-01.py | Convert text into a numpy enbedding vector, using an embedding model | openai, numpy |
 | 05-02.py | Embeds three texts and compares them using cosine similarity | openai, numpy |
 | 05-03.py | Splits text into 'chunks' | n/a |
@@ -10,6 +11,7 @@
 | p05_-_06.py | Agent with filesystem exploration tools that solves a GAIA dataset question including  a .zip attachment | datasets, openai, |
 | 05-07.py | Agent with callbacks for user approval | |
 | 05-08.py | Raw web search (05-05) and compression fo the search results | tavily, openai, numpy, tiktoken |
+
 
 
 ---

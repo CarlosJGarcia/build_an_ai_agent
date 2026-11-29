@@ -383,7 +383,7 @@ def search_web(query: str, max_results: int = 5) -> str:
         return f"Error searching web: {str(e)}"
 
 
-DANGEROUS_TOOLS = ["delete_file", "send_email", "execute_sql"]        List of 'dangerous' tools requiring approval
+DANGEROUS_TOOLS = ["delete_file", "send_email", "execute_sql"]        # List of 'dangerous' tools requiring approval
 SPREADSHEET_EXTENSIONS = ['.xlsx', '.xls', '.csv']
 TEXT_EXTENSIONS = [
     '.txt', '.py', '.js', '.json', '.md', '.html',

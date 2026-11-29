@@ -13,19 +13,21 @@ from openai import OpenAI
 #from tavily import TavilyClient
 from rich.console import Console
 
-from p05_06 import search_web, list_files, read_file
+#from p05_06 import search_web
 
 # Point Python to the folder one level up, named '04' so from p03_05 import format_tool_definition works
 import_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../04'))
 if import_dir not in sys.path:
     sys.path.insert(0, import_dir)
 
+from scratch_agents import tool
 from scratch_agents import ToolCall
 from scratch_agents import LlmClient
 from scratch_agents import ToolResult
 from scratch_agents import ExecutionContext
 
-from scratch_agents_02 import approval_callback, delete_file, Agent
+from scratch_agents_02 import search_web, approval_callback, delete_file, list_files, read_file, Agent
+
 
 # Listing 5.29 Implementing search compressor callback
 def search_compressor(context: ExecutionContext, tool_result: ToolResult):
