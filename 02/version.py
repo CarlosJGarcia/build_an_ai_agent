@@ -1,10 +1,12 @@
 import openai
+import chromadb
 import datasets
 import tiktoken
 import numpy as np
 import pandas as pd
 import sys, platform
 import importlib.metadata
+
 
 # import torch
 
@@ -19,7 +21,8 @@ print(f"Tiktoken library: {tiktoken.__version__}")
 print(f"Datasets library: {datasets.__version__}")
 print(f"OpenAI API SDK: {openai.__version__}")
 print(f"Tavily API SDK: {importlib.metadata.version('tavily-python')}")  # There is no attribute tavily.__version__ in Tavily :-(
-print(f"MCP SDK: {importlib.metadata.version('mcp')}\n")             # There is no attribute mcp.__version__ in MCP :-(
+print(f"MCP SDK: {importlib.metadata.version('mcp')}")                   # There is no attribute mcp.__version__ in MCP :-(
+print(f"ChromaDB: {chromadb.__version__}\n")
 
 
 

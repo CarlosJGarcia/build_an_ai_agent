@@ -10,6 +10,7 @@ pip install tavily-python
 pip install mcp
 pip install pymupdf
 pip install openpyxl tabulate
+pip install chromadb
 ```
 
 To check versions run `python 02/version.py`
