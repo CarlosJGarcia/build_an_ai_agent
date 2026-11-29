@@ -37,7 +37,7 @@ This book shows how to build a miniature agent harness. Productive professional 
 | Name | Description |
 |---------|------------------|
 | TAVILY_API_KEY | Tavily API key |
-| VLLM_SERVER_FQDN | FQDN of the workstation running Qwen 3.5 32B on vLLM |
+| VLLM_SERVER_FQDN | FQDN of the workstation running Qwen 3.6 35B on vLLM |
 | OLLAMA_SERVER_FQDN | FQDN of the workstation running Qwen 3 Embedding 4B on Ollama |
 
 
@@ -51,7 +51,7 @@ The book’s verbatim approach:
 I am adapting the code to my preferred local stack, which is:
 - VS Code
 - OpenAI Python SDK
-- Local LLMs: Qwen 3.5 32B on vLLM and Qwen 3 14B on Ollama
+- Local LLMs: Qwen 3.6 35B on vLLM and Qwen 3 14B on Ollama
 
 
 VS Code instead of Jupyter Notebooks: I understand Jupyter is great for prototyping and is heavily used by professionals, but I am writing everything in standard Python scripts within VS Code. It just feels like a more structured development environment and I prefer the editor.
@@ -64,8 +64,8 @@ Local LLMs instead of Paid APIs: To avoid worrying about API billing, I am runni
 
 | Name | Description |
 |---------|------------------|
-| nvidia/Qwen3.6-35B-A3B-NVFP4 | |
-| qwen3-embedding:4b | |
+| nvidia/Qwen3.6-35B-A3B-NVFP4 | Multimodal (text, image, video) MoE Reasoning LLM (35B total, 3B active parameters) quantized to 4-bit NVFP4 |
+| qwen3-embedding:4b | Text-embedding model (4B parameters) no quantization, with 32K context and 2.560-dim vectors |
 
 # Documentation references
 
@@ -74,3 +74,4 @@ Local LLMs instead of Paid APIs: To avoid worrying about API billing, I am runni
 | [OpenAI Chat Completions API](https://developers.openai.com/api/reference/chat-completions/overview) | |
 | [NousResearch Hermes-function-calling-v1](https://huggingface.co/datasets/NousResearch/hermes-function-calling-v1) | Dataset with tool definitions and corresponding tool calls, used to train models for function calling |
 | [Qwen 3 Embedding](https://qwen.ai/blog?id=qwen3-embedding) | Text Embedding and Reranking Through Foundation Models | 
+| [GAIA Dataset](https://huggingface.co/datasets/gaia-benchmark/GAIA) | Benchmark for evaluating Reasoning LLMs and agent harnesses |

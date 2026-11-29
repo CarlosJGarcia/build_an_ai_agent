@@ -6,8 +6,8 @@
 | 2. The brain of AI agents: LLMs | Completed | 23/May/2026  | |
 | 3. Enabling actions: Tool use | Completed | 16/Nov/2026 | |
 | 4. Implementing a basic ReAct agent | Completed | 21/Nov/2026 | |
-| 5. Building knowledge bases with RAG | Ongoing | | |
-| 6. Adding memory to your agent | | | |
+| 5. Building knowledge bases with RAG | Completed | 29/Nov/2026 | |
+| 6. Adding memory to your agent | Ongoing | | |
 | 7. Planning and reflection for complex tasks | | | |
 | 8. Empowering agents with code execution | | | |
 | 9. Orchestrating multi-agent systems | | | |
