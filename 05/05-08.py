@@ -20,13 +20,12 @@ import_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../04'))
 if import_dir not in sys.path:
     sys.path.insert(0, import_dir)
 
-from scratch_agents import Agent
 from scratch_agents import ToolCall
 from scratch_agents import LlmClient
 from scratch_agents import ToolResult
 from scratch_agents import ExecutionContext
 
-from scratch_agents_02 import approval_callback, delete_file
+from scratch_agents_02 import approval_callback, delete_file, Agent
 
 # Listing 5.29 Implementing search compressor callback
 def search_compressor(context: ExecutionContext, tool_result: ToolResult):
@@ -48,8 +47,8 @@ def search_compressor(context: ExecutionContext, tool_result: ToolResult):
 
     # Use functions implemented in section 5.3
     chunks = fixed_length_chunking(original_content, chunk_size=500, overlap=50)
-    embeddings = get_embeddings(chunks)
-    results = vector_search(query, chunks, embeddings, top_k=3)
+    embeddings = get_embeddings(chunks, EMBEDDING_MODEL_NAME)
+    results = vector_search(query, EMBEDDING_MODEL_NAME, chunks, embeddings, top_k=3)
 
     # Create compressed result
     compressed = "\n\n".join([r['chunk'] for r in results])
@@ -142,6 +141,7 @@ def vector_search(query, model_name, chunks, chunk_embeddings, top_k=3):
 
 
 MODEL_NAME = "nvidia/Qwen3.6-35B-A3B-NVFP4"
+EMBEDDING_MODEL_NAME = "qwen3-embedding:4b-f16-32k" 
 
 
 # Async main
@@ -162,6 +162,23 @@ async def main():
     )
 
     
+    # 1. Run the agent with a prompt that forces a web search
+    result = await agent.run("Use search_web to find detailed information about quantum computing.")
+
+    # 2. Print all events in result.context.events to verify the compressed ToolResult
+    console.print("\n--- Execution Context Events ---", style="cyan", highlight=False)
+    for i, event in enumerate(result.context.events, 1):
+        print(f"\n[Event {i}] Author: {event.author}")
+        for item in event.content:
+            if isinstance(item, ToolResult):
+                text = item.content[0]
+                print(f"  ToolResult ({item.name}) | Status: {item.status} | Length: {len(text)} chars")
+                print(f"  Content:\n{text}\n")
+            else:
+                print(f"  {item}")
+
+    console.print("\n--- Final Answer ---", style="gold1", highlight=False)
+    print(result.output)
 
 # Main -> Run the async main
 if __name__ == "__main__":

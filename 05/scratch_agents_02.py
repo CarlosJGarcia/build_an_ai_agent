@@ -1,8 +1,16 @@
+# Adds new functions and a new Agent class with support for user callbacks on tasks requiring interactivity
+
 import os
 import sys
 import inspect
+import pandas as pd
+from pathlib import Path
 from pydantic import BaseModel
+from tavily import TavilyClient
 from typing import List, Optional, Type, Callable
+
+
+
 
 # Point Python to the folder one level up, named '04' so from scratch_agents import ToolCall works
 import_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../04'))
@@ -266,5 +274,120 @@ def approval_callback(context: ExecutionContext, tool_call: ToolCall):
         return f"User denied execution of {tool_call.name}"
 
 
-# List of 'dangerous' tools requiring approval
-DANGEROUS_TOOLS = ["delete_file", "send_email", "execute_sql"]       
+@tool
+def list_files(path: str = ".") -> str:
+    """List files and directories in the given path."""
+    path = Path(path)
+
+    if not path.exists():
+        return f"Path not found: {path}"
+
+    if not path.is_dir():
+        return f"Not a directory: {path}"
+
+    items = []
+    for item in sorted(path.iterdir()):
+        if item.name.startswith('.'):
+            continue
+
+        if item.is_dir():
+            items.append(f"{item.name}/")
+        else:
+            items.append(f"{item.name}")
+
+    # Sort directories first
+    dirs = [i for i in items if i.endswith('/')]
+    files = [i for i in items if not i.endswith('/')]
+
+    result = f"Directory: {path}\n"
+    for item in dirs + files:
+        result += f"  {item}\n"
+
+    return result
+
+
+def _read_text_file(file_path: str, start_line: int, end_line: int) -> str:
+    with open(file_path, 'r', encoding='utf-8') as f:
+        lines = f.readlines()
+
+    # Adjust line numbers (1-indexed to 0-indexed)
+    start_idx = max(0, start_line - 1)
+    end_idx = len(lines) if end_line == -1 else min(end_line, len(lines))
+
+    selected_lines = lines[start_idx:end_idx]
+
+    result = []
+    for i, line in enumerate(selected_lines, start=start_line):
+        result.append(f"{i:4d} | {line.rstrip()}")
+    return '\n'.join(result)
+
+
+def _read_csv(file_path: str) -> str:
+    df = pd.read_csv(file_path)
+    return df.to_markdown(index=False)
+
+
+def _read_excel(file_path: str) -> str:
+    df = pd.read_excel(file_path)
+    return df.to_markdown(index=False)
+
+
+@tool
+def read_file(file_path: str, start_line: int = 1, end_line: int = -1) -> str:
+    """Read file content. Supports txt, py, json, md, csv, xlsx."""
+    path = Path(file_path)
+
+    if not path.exists():
+        return f"File not found: {file_path}"
+
+    ext = path.suffix.lower()
+
+    if ext in TEXT_EXTENSIONS:
+        return _read_text_file(file_path, start_line, end_line)
+    elif ext == '.csv':
+        return _read_csv(file_path)
+    elif ext in SPREADSHEET_EXTENSIONS:
+        return _read_excel(file_path)
+    else:
+        return _read_text_file(file_path, start_line, end_line)
+
+
+@tool
+def search_web(query: str, max_results: int = 5) -> str:
+    """
+    Search the web using Tavily API.
+
+    Args:
+        query: Search query string
+        max_results: Maximum number of results to return (default: 5)
+
+    Returns:
+        Search results as formatted string
+    """
+    tavily_key = os.getenv("TAVILY_API_KEY")
+    if not tavily_key:
+        return "Error searching web: TAVILY_API_KEY environment variable is not set."
+
+    try:
+        tavily_client = TavilyClient(tavily_key)
+        response = tavily_client.search(
+            query,
+            max_results=max_results,
+        )
+        results = response.get("results", [])
+        return "\n\n".join(
+            f"Title: {r['title']}\nURL: {r['url']}\nContent: {r['content']}"
+            for r in results
+        )
+    except Exception as e:
+        return f"Error searching web: {str(e)}"
+
+
+DANGEROUS_TOOLS = ["delete_file", "send_email", "execute_sql"]        List of 'dangerous' tools requiring approval
+SPREADSHEET_EXTENSIONS = ['.xlsx', '.xls', '.csv']
+TEXT_EXTENSIONS = [
+    '.txt', '.py', '.js', '.json', '.md', '.html',
+    '.css', '.xml', '.yaml', '.yml', '.log', '.sh',
+]
+
+#
