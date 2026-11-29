@@ -6,18 +6,23 @@
 
 import os
 import sys
-import tiktoken
+import asyncio
+# import tiktoken
 import numpy as np
 from openai import OpenAI
-from tavily import TavilyClient
+#from tavily import TavilyClient
 from rich.console import Console
+
+from p05_06 import search_web, list_files, read_file, delete_file
 
 # Point Python to the folder one level up, named '04' so from p03_05 import format_tool_definition works
 import_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../04'))
 if import_dir not in sys.path:
     sys.path.insert(0, import_dir)
 
+from scratch_agents import Agent
 from scratch_agents import ToolCall
+from scratch_agents import LlmClient
 from scratch_agents import ToolResult
 from scratch_agents import ExecutionContext
 
@@ -134,6 +139,35 @@ def vector_search(query, model_name, chunks, chunk_embeddings, top_k=3):
     return results
 
 
+MODEL_NAME = "nvidia/Qwen3.6-35B-A3B-NVFP4"
+
+
+# Async main
+async def main():
+    console = Console()
+    console.print ("\nAgent with multiple approval callbacks", style="gold1", highlight=False) 
+
+    
+    # Listing 5.31 Creating an agent with multiple approval callback
+    agent = Agent(
+    model=LlmClient(model=MODEL_NAME),
+    tools=[search_web, list_files, read_file, delete_file],
+    instructions="You are a helpful assistant that can search the web and "
+                 "explore files to answer questions.",
+    max_steps=20,
+    before_tool_callbacks=[approval_callback],
+    after_tool_callbacks=[search_compressor],
+    )
+
+    
+
+# Main -> Run the async main
+if __name__ == "__main__":
+    asyncio.run(main())
+
+
+
+"""
 MODEL_NAME = "qwen3-embedding:4b-f16-32k"
 QUERY = "Quantum computing" 
 
@@ -205,3 +239,4 @@ console.print("Step 5: Measure savings", style="gold1", highlight=False)
 print(f"Total tokens: {total_tokens}")
 print(f"Selected tokens: {selected_tokens}")
 print(f"Savings rate: {(1 - selected_tokens/total_tokens)*100:.1f}%\n")
+"""
