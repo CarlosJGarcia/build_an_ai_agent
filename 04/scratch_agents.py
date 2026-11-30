@@ -252,6 +252,7 @@ class LlmResponse(BaseModel):
     error_message: Optional[str] = None
     usage_metadata: Dict[str, Any] = Field(default_factory=dict)
 
+
 # ------------------------------------------------------------------------------------------
 # build_messages() I believe this is not defined in the book. Took it from the book's GitHub
 # ------------------------------------------------------------------------------------------

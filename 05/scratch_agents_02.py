@@ -390,4 +390,3 @@ TEXT_EXTENSIONS = [
     '.css', '.xml', '.yaml', '.yml', '.log', '.sh',
 ]
 
-#
