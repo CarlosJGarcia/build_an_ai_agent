@@ -252,6 +252,47 @@ class LlmResponse(BaseModel):
     error_message: Optional[str] = None
     usage_metadata: Dict[str, Any] = Field(default_factory=dict)
 
+# ------------------------------------------------------------------------------------------
+# build_messages() I believe this is not defined in the book. Took it from the book's GitHub
+# ------------------------------------------------------------------------------------------
+def build_messages(request: LlmRequest) -> List[dict]:
+    """Convert LlmRequest to API message format."""
+    messages = []
+
+    for instruction in request.instructions:
+        messages.append({"role": "system", "content": instruction})
+
+    for item in request.contents:
+        if isinstance(item, Message):
+            messages.append({"role": item.role, "content": item.content})
+
+        elif isinstance(item, ToolCall):
+            tool_call_dict = {
+                "id": item.tool_call_id,
+                "type": "function",
+                "function": {
+                    "name": item.name,
+                    "arguments": json.dumps(item.arguments),
+                },
+            }
+            if messages and messages[-1]["role"] == "assistant":
+                messages[-1].setdefault("tool_calls", []).append(tool_call_dict)
+            else:
+                messages.append({
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [tool_call_dict],
+                })
+
+        elif isinstance(item, ToolResult):
+            messages.append({
+                "role": "tool",
+                "tool_call_id": item.tool_call_id,
+                "content": str(item.content[0]) if item.content else "",
+            })
+
+    return messages
+
 
 # ---------------------------------------------------------------------------
 # 4.11 LlmClient class
