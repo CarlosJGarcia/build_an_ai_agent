@@ -7,20 +7,20 @@ from chromadb.utils.embedding_functions import OpenAIEmbeddingFunction
 
 EMBEDDING_MODEL_NAME = "qwen3-embedding:4b-f16-32k" 
 
-# Read FQDN environment variable and build the Ollama URL for the model
+# Read FQDN environment variable and build the Ollama URL
 ollama_server_fqdn = os.getenv("OLLAMA_SERVER_FQDN")
 if not ollama_server_fqdn:
     raise ValueError("ERROR: OLLAMA_SERVER_FQDN environment variable is not set.")
 ollama_url = f"http://{ollama_server_fqdn}:11434/v1"
 
-# Create ChromaDB client (in-memory SQLite database, no data is written to disk, everything is gone once the script ends)
+# Create ChromaDB client (uses in-memory SQLite db, no data is written to disk, everything is gone once the script ends)
 console=Console()
-console.print(f"\nCreate ChromaDB client", style="gold1", highlight=False)
+console.print(f"\nCreate ChromaDB client", style="gold1")
 client = chromadb.Client()
 
 # Set up embedding function
-console.print(f"Set up embedding function using the embedding model ({EMBEDDING_MODEL_NAME})", style="gold1", highlight=False)
-embedding_fn = OpenAIEmbeddingFunction(api_base=ollama_url, model_name=EMBEDDING_MODEL_NAME,)
+console.print(f"Set up embedding function using the embedding model ({EMBEDDING_MODEL_NAME})", style="gold1", highlight=False )
+embedding_fn = OpenAIEmbeddingFunction(api_base=ollama_url, model_name=EMBEDDING_MODEL_NAME)                                           # OpenAIEmbeddingFunction() belongs to chromadb, not to the OpenAI API SDK
 
 # Create collection
 console.print(f"Create collection specifiying the embedding function", style="gold1", highlight=False)
@@ -33,11 +33,22 @@ collection.add(
     documents=["The cat is sleeping on the sofa", "The dog is playing in the park"],
     metadatas=[{"category": "cat"}, {"category": "dog"}]
 )
-
+collection.add(
+    ids=["mem_003"],
+    documents=["THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG"],
+    metadatas=[{"category": "fox"}]
+)
 
 # Search - just pass query text, embeddings are generated automatically
-console.print(f"Search !", style="gold1", highlight=False)
-results = collection.query(query_texts=["Where is the cat resting"], n_results=1)
+string = "Where is the cat resting?"
+console.print(f"\nSearch in the collection: {string}", style="gold1", highlight=False)
+results = collection.query(query_texts=[string], n_results=1)
+print("Result: ", results["documents"])  # [['The cat is sleeping on the sofa']]
+print("Metadata: ", results["metadatas"])  # [[{'category': 'cat'}]]
 
-print(results["documents"])  # [['The cat is sleeping on the sofa']]
-print(results["metadatas"])  # [[{'category': 'cat'}]]
+string = "Fox hunt"
+console.print(f"\nSearch in the collection: {string}", style="gold1", highlight=False)
+results = collection.query(query_texts=[string], n_results=1)
+print("Result: ", results["documents"])  # [['The cat is sleeping on the sofa']]
+print("Metadata: ", results["metadatas"])  # [[{'category': 'cat'}]]
+print()
