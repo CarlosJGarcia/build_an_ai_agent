@@ -5,7 +5,7 @@ import json
 import asyncio
 import inspect
 import tiktoken
-from typing import Dict
+from typing import Dict, List
 
 # from .llm import build_messages
 
@@ -14,8 +14,10 @@ if import_dir not in sys.path:
     sys.path.insert(0, import_dir)
 from scratch_agents import Message
 from scratch_agents import ToolCall
-# from scratch_agents import LlmClient
+from scratch_agents import LlmClient
+from scratch_agents import ToolResult
 from scratch_agents import LlmRequest
+from scratch_agents import ContentItem
 from scratch_agents import build_messages
 from scratch_agents import ExecutionContext
 
@@ -202,6 +204,82 @@ def apply_compaction(context: ExecutionContext, request: LlmRequest) -> None:
     request.contents = compacted
 
 
+# Listing 6.6 Summarization strategy implementation
+async def apply_summarization(context: ExecutionContext, request: LlmRequest, llm_client: LlmClient, keep_recent: int = 5):
+    """Replace old messages with a summary"""
+    contents = request.contents
+
+    # Find user message position
+    user_idx = None
+    for i, item in enumerate(contents):
+        if isinstance(item, Message) and item.role == "user":
+            user_idx = i
+            break
+
+    if user_idx is None:
+        return
+
+    # Check previous summary position (skip already-summarized portions)
+    last_summary_idx = context.state.get("last_summary_idx", user_idx)
+
+    # Calculate summarization target range
+    summary_start = last_summary_idx + 1
+    summary_end = len(contents) - keep_recent
+
+    # Overlap prevention: exit if nothing to summarize or range is invalid
+    if summary_end <= summary_start:
+        return
+
+    # Determine portions to preserve (no overlap)
+    preserved_start = contents[:last_summary_idx + 1]
+    preserved_end = contents[summary_end:]
+    to_summarize = contents[summary_start:summary_end]
+
+    # Generate summary
+    history_text = format_history_for_summary(to_summarize)
+    summary = await generate_summary(llm_client, history_text)
+
+    # Add summary to instructions
+    request.append_instructions(f"[Previous work summary]\n{summary}")
+
+    # Keep only preserved portions in contents
+    request.contents = preserved_start + preserved_end
+
+    # Record summary position
+    context.state["last_summary_idx"] = len(preserved_start) - 1
+
+
+def format_history_for_summary(items: List[ContentItem]) -> str:
+    """Convert ContentItem list to text for summarization"""
+    lines = []
+    for item in items:
+        if isinstance(item, Message):
+            lines.append(f"[{item.role}]: {item.content[:500]}...")
+        elif isinstance(item, ToolCall):
+            lines.append(f"[Tool Call]: {item.name}({item.arguments})")
+        elif isinstance(item, ToolResult):
+            content_preview = str(item.content[0])[:200] if item.content else ""
+            lines.append(f"[Tool Result]: {item.name} -> {content_preview}...")
+    return "\n".join(lines)
+
+
+async def generate_summary(llm_client: LlmClient, history: str) -> str:
+    """Generate history summary using LLM"""
+
+    request = LlmRequest(
+        instructions=[SUMMARIZATION_PROMPT.format(history=history)],
+        contents=[Message(role="user", content="Please summarize.")]
+    )
+
+    response = await llm_client.generate(request)
+
+    for item in response.content:
+        if isinstance(item, Message):
+            return item.content
+
+    return ""
+
+
 # Tools to compress ToolCall arguments
 TOOLCALL_COMPACTION_RULES = {"create_file": "[Content saved to file]"}  
 
@@ -211,15 +289,35 @@ TOOLRESULT_COMPACTION_RULES = {"read_file": "File content from {file_path}. Re-r
     "tavily_search": "Search results processed. Query: {query}. Re-search if needed.",
 }
 
+SUMMARIZATION_PROMPT = """You are summarizing an AI agent's work progress.
+Given the following execution history, extract:
+1. Key findings: Important information discovered
+2. Tools used: List of tools that were called
+3. Current status: What has been accomplished and what remains
+Be concise. Focus on information that will help the agent continue its work.
+Execution History:
+{history}
+Provide a structured summary."""
+
 MODEL_NAME = "nvidia/Qwen3.6-35B-A3B-NVFP4"
 
 # Async main
 async def main():
-# Listing 6.3 Using a sliding window with an optimizer callback
+    
+    # Listing 6.3 Using a sliding window with an optimizer callback
     optimizer = create_optimizer_callback(apply_optimization=apply_sliding_window, threshold=30000)
+    
+    # Below 50000 tokens, don't apply Compaction (maintain caching benefits)
+    # At 50000 tokens or above, apply Compaction (prevent degradation)
+    optimizer = create_optimizer_callback(apply_optimization=apply_compaction, threshold=50000)
+
+
     # agent = Agent(model=LlmClient(model=MODEL_NAME), before_llm_callbacks=[optimizer])
 
     print("\nTodo bien\n")
+
+
+
 
 # Main -> Run the async main
 if __name__ == "__main__":
