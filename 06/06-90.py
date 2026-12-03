@@ -1,4 +1,6 @@
-# ChromaDB basic use
+# ChromaDB basic use: create a ChromaDB client, store text documents with metadata and runs semantic queries
+# And embedding model is needed. We use Qwen 3 Embedding 4B on Ollama
+# The OpenAI API SDK is not used, ChromaDB calls the embedding model directly
 
 import os
 import chromadb
@@ -19,11 +21,11 @@ console.print(f"\nCreate ChromaDB client", style="gold1")
 client = chromadb.Client()
 
 # Set up embedding function
-console.print(f"Set up embedding function using the embedding model ({EMBEDDING_MODEL_NAME})", style="gold1", highlight=False )
+console.print(f"Using the embedding model in ollama ({EMBEDDING_MODEL_NAME}), setup the embedding function for the ChromaDB client", style="gold1", highlight=False )
 embedding_fn = OpenAIEmbeddingFunction(api_base=ollama_url, model_name=EMBEDDING_MODEL_NAME)                                           # OpenAIEmbeddingFunction() belongs to chromadb, not to the OpenAI API SDK
 
 # Create collection
-console.print(f"Create collection specifiying the embedding function", style="gold1", highlight=False)
+console.print(f"Create a collection specifiying the embedding function", style="gold1", highlight=False)
 collection = client.get_or_create_collection(name="my_memories", embedding_function=embedding_fn)
 
 # Store documents - just pass text, embeddings are generated automatically
@@ -41,13 +43,13 @@ collection.add(
 
 # Search - just pass query text, embeddings are generated automatically
 string = "Where is the cat resting?"
-console.print(f"\nSearch in the collection: {string}", style="gold1", highlight=False)
+console.print(f"\nQuery the collection in the ChromaDB client for: {string}", style="gold1", highlight=False)
 results = collection.query(query_texts=[string], n_results=1)
 print("Result: ", results["documents"])  # [['The cat is sleeping on the sofa']]
 print("Metadata: ", results["metadatas"])  # [[{'category': 'cat'}]]
 
 string = "Fox hunt"
-console.print(f"\nSearch in the collection: {string}", style="gold1", highlight=False)
+console.print(f"\nQuery the collection in the ChromaDB client for: {string}", style="gold1", highlight=False)
 results = collection.query(query_texts=[string], n_results=1)
 print("Result: ", results["documents"])  # [['The cat is sleeping on the sofa']]
 print("Metadata: ", results["metadatas"])  # [[{'category': 'cat'}]]
