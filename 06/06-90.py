@@ -1,4 +1,5 @@
 # ChromaDB basic use: create a ChromaDB client, store text documents with metadata and runs semantic queries
+# ChromaDB is a Vector Database
 # And embedding model is needed. We use Qwen 3 Embedding 4B on Ollama
 # The OpenAI API SDK is not used, ChromaDB calls the embedding model directly
 
