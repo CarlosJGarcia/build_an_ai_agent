@@ -1,10 +1,7 @@
 # Store and retrieve GAIA records in ChromaDB
 
-
-
 import os
 import sys
-from chromadb.utils.embedding_functions import OpenAIEmbeddingFunction
 
 # Point Python to the folder one level up, named '04' so from scratch_agents import works
 import_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../04'))
@@ -20,17 +17,6 @@ from scratch_agents import ToolResult
 from scratch_agents import ExecutionContext
 
 from scratch_agents_03 import Agent
-
-
-
-
-
-
-
-
-
-
-
 
 
 # Main

@@ -2,19 +2,17 @@
 
 import os
 import sys
+# import asyncio
 import inspect
 import chromadb
-# import pandas as pd
-# from pathlib import Path
 from pydantic import BaseModel
 from typing import List, Optional, Type, Callable
-
+from chromadb.utils.embedding_functions import OpenAIEmbeddingFunction
 
 # Point Python to the folder one level up, named '04' so from scratch_agents import ToolCall works
 import_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../04'))
 if import_dir not in sys.path:
     sys.path.insert(0, import_dir)
-
 from scratch_agents import tool
 from scratch_agents import Field
 from scratch_agents import Event
@@ -48,7 +46,6 @@ class DuplicateCheckResult(BaseModel):
     """Result of duplicate check"""
     decision: str = Field(description="ADD (new information) or SKIP (duplicate)")
     reason: str = Field(description="Explanation for the decision")
-
 
 
 # Listing 6.30 TaskMemoryManager initialization
@@ -162,6 +159,73 @@ class TaskMemoryManager:
         return [TaskMemory(**meta) for meta in results["metadatas"][0]]
 
 
+# Listing 6.36 MemoryTool for explicit retrieval
+class MemoryTool(BaseTool):
+    """Tool for retrieving past problem-solving records"""
+
+    def __init__(self):
+        super().__init__(
+            name="recall_memory",
+            description=(
+                "Search for past problem-solving records. "
+                "Use this to check if similar problems were solved before."
+            ),
+        )
+
+    async def execute(self, context: ExecutionContext, query: str) -> str:
+        """Search memories and return formatted results"""
+        memories = await context.memory_manager.search(query, top_k=3)
+
+        if not memories:
+            return ""
+
+        return self._format_memories(memories)
+
+    def _format_memories(self, memories: list[TaskMemory]) -> str:
+        """Format memories for display"""
+        results = []
+        for i, mem in enumerate(memories, 1):
+            status = "Correct" if mem.is_correct else "Incorrect"
+            text = f"""[Record {i}]
+- Problem: {mem.task_summary}
+- Approach: {mem.approach}
+- Answer: {mem.final_answer}
+- Result: {status}"""
+            if not mem.is_correct and mem.error_analysis:
+                text += f"\n- Error analysis: {mem.error_analysis}"
+            results.append(text)
+        return "\n\n".join(results)
+
+    def __init__(self):
+        super().__init__(
+            name="recall_memory",
+            description="...",
+            tool_definition=None,  # Automatic injection only
+        )
+
+    async def process_llm_request(
+        self,
+        context: ExecutionContext,
+        request: LlmRequest,
+    ) -> None:
+        """Inject relevant memories before LLM call"""
+        user_msgs = [c for c in request.contents if isinstance(c, Message) and c.role == "user"]
+        if not user_msgs:
+            return
+
+        result = await self.execute(context, user_msgs[-1].content)
+        if not result:
+            return
+
+        request.append_instructions(
+            f"""The following are records from similar problems solved in the past:
+<PAST_EXPERIENCES>
+{result}
+</PAST_EXPERIENCES>
+Reference successful approaches and avoid approaches that led to failures.""")
+
+
+
 # Instead of using "from scratch_agents_02 import Agent", I define a new version with memory_manager()
 class Agent:
     """ReAct agent that reasons and acts using tools."""
@@ -272,7 +336,7 @@ class Agent:
 
     async def step(self, context: ExecutionContext):
         """Perform one complete think-act cycle."""
-        llm_request = self._prepare_llm_request(context)
+        llm_request = await self._prepare_llm_request(context)
         llm_response = await self.think(llm_request)
 
         response_event = Event(
@@ -294,23 +358,21 @@ class Agent:
 
         context.increment_step()
 
-    def _prepare_llm_request(self, context: ExecutionContext) -> LlmRequest:
+    async def _prepare_llm_request(self, context: ExecutionContext) -> LlmRequest:
         """Flatten events into content items and package for the LLM."""
         flat_contents = []
         for event in context.events:
             flat_contents.extend(event.content)
 
-        if self.tools:
-            tool_choice = 'auto'
-        else:
-            tool_choice = None
+         # Filter tools that should be exposed to the LLM
+        llm_tools = [t for t in self.tools if t.tool_definition is not None]
+        request = LlmRequest(instructions=[self.instructions] if self.instructions else [], contents=flat_contents, tools=llm_tools, tool_choice="auto" if llm_tools else None)
 
-        return LlmRequest(
-            instructions=[self.instructions] if self.instructions else [],
-            contents=flat_contents,
-            tools=self.tools,
-            tool_choice=tool_choice,
-        )
+        # Let tools modify the request
+        for tool in self.tools:
+            await tool.process_llm_request(context, request)
+
+        return request
 
     async def think(self, llm_request: LlmRequest) -> LlmResponse:
         """Call the LLM to analyze the situation and decide the next action."""
@@ -375,6 +437,7 @@ class Agent:
             results.append(tool_result)
 
         return results
+
 
 EMBEDDING_MODEL_NAME = "qwen3-embedding:4b-f16-32k"
 TASK_MEMORY_EXTRACTION_PROMPT = """You are analyzing an agent's problem-solving record to extract a learning record.
