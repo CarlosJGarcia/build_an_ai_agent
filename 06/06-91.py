@@ -11,6 +11,7 @@ from scratch_agents import tool
 
 from scratch_agents_03 import Agent, TaskMemoryManager, MemoryTool, LlmClient, ExecutionContext
 
+
 # Add two tiny lookup/math tools, so I can call the agent and watch it reason
 @tool
 def get_warehouse_zone(city: str) -> str:
@@ -47,12 +48,11 @@ def print_trace(context: ExecutionContext):
                 print(f"  [Tool Result]: {item.name} -> {item.content[0]}")
 
 
+MODEL_NAME = "nvidia/Qwen3.6-35B-A3B-NVFP4"
+
 # Async main
 async def main():
-    # Replace with the exact model name served on your vLLM instance
-    model_name = os.getenv("VLLM_MODEL_NAME", "Qwen/Qwen2.5-7B-Instruct")
-
-    llm = LlmClient(model=model_name, temperature=0.0)
+    llm = LlmClient(model=MODEL_NAME, temperature=0.0)
     memory_manager = TaskMemoryManager(llm_client=llm, collection_name="demo_memories")
 
     agent = Agent(
