@@ -32,6 +32,66 @@ def calculate_shipping(zone: str, weight_kg: float) -> str:
         return f"Invalid zone '{zone}'. Look up the city's zone first."
     return f"{rates[zone] + (weight_kg * 2.5):.2f} CHF"
 
-# Main
-print("\nHola, mundo!\n")
+
+# Add a helper to see what happens in the ReAct loop, line by line
+# Agent.run() stores every thought, tool call, and tool result inside result.context.events
+def print_trace(context: ExecutionContext):
+    """Print each step recorded in ExecutionContext."""
+    for event in context.events:
+        for item in event.content:
+            if item.type == "message":
+                print(f"  [{event.author}]: {item.content}")
+            elif item.type == "tool_call":
+                print(f"  [Tool Call]: {item.name}({item.arguments})")
+            elif item.type == "tool_result":
+                print(f"  [Tool Result]: {item.name} -> {item.content[0]}")
+
+
+# Async main
+async def main():
+    # Replace with the exact model name served on your vLLM instance
+    model_name = os.getenv("VLLM_MODEL_NAME", "Qwen/Qwen2.5-7B-Instruct")
+
+    llm = LlmClient(model=model_name, temperature=0.0)
+    memory_manager = TaskMemoryManager(llm_client=llm, collection_name="demo_memories")
+
+    agent = Agent(
+        model=llm,
+        tools=[get_warehouse_zone, calculate_shipping, MemoryTool()],
+        instructions=(
+            "You are a helpful logistics assistant. Always look up a city's "
+            "warehouse zone before calculating shipping."
+        ),
+        memory_manager=memory_manager,
+        max_steps=6,
+    )
+
+    # --- RUN 1: Solve from scratch & save to ChromaDB ---
+    print("\n=== RUN 1: Empty Memory ===")
+    result_1 = await agent.run("How much does it cost to ship 4 kg to Milan?")
+    print_trace(result_1.context)
+    print(f"\nAnswer 1: {result_1.output}")
+
+    memory_id = await memory_manager.save(result_1.context)
+    print(f"Saved to ChromaDB with ID: {memory_id}")
+
+    # Verify what ChromaDB stored
+    saved = await memory_manager.search("ship package", top_k=1)
+    if saved:
+        print(f"ChromaDB summary : {saved[0].task_summary}")
+        print(f"ChromaDB approach: {saved[0].approach}")
+
+    # --- RUN 2: Solve a similar task using ChromaDB recall ---
+    print("\n=== RUN 2: With ChromaDB Memory ===")
+    result_2 = await agent.run("What is the shipping cost for 10 kg to Madrid?")
+    print_trace(result_2.context)
+    print(f"\nAnswer 2: {result_2.output}")
+
+
+# Main -> Run the async main
+if __name__ == "__main__":
+
+    print("\nHola, mundo!\n")
+
+    # asyncio.run(main())
 
