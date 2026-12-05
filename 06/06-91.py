@@ -7,7 +7,7 @@ import asyncio
 import_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../04'))
 if import_dir not in sys.path:
     sys.path.insert(0, import_dir)
-from scratch_agents import tool, 
+from scratch_agents import tool
 
 from scratch_agents_03 import Agent, TaskMemoryManager, MemoryTool, LlmClient, ExecutionContext
 

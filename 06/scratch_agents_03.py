@@ -248,3 +248,8 @@ class TaskMemoryManager:
                 if isinstance(item, Message):
                     lines.append(f"[{item.role}]: {item.content}")
                 elif isinstance(item, ToolCall):
+                    lines.append(f"[Tool Call]: {item.name}({item.arguments})")
+                elif isinstance(item, ToolResult):
+                    content_preview = str(item.content[0])[:500] if item.content else ""
+                    lines.append(f"[Tool Result]: {item.name} -> {content_preview}")
+        return "\n".join(lines)
