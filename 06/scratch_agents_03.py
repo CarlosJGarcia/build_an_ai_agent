@@ -125,8 +125,12 @@ class LlmClient:
         """Convert LlmRequest to API message format."""
         messages = []
 
-        for instruction in request.instructions:
-            messages.append({'role': 'system', 'content': instruction})
+        # Merge all strings in request.instructions into one single system message
+        if request.instructions:
+            messages.append({
+                'role': 'system',
+                'content': "\n\n".join(request.instructions)
+            })
 
         for item in request.contents:
             if isinstance(item, Message):
