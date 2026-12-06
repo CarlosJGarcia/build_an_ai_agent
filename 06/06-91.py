@@ -42,7 +42,7 @@ def print_trace(context: ExecutionContext):
     for event in context.events:
         for item in event.content:
             if item.type == "message":
-                print(f"  [{event.author}]: {item.content}")
+                print(f"  [{event.author}]: {item.content.strip()}")    # strip() added to remove the spaces in front
             elif item.type == "tool_call":
                 print(f"  [Tool Call]: {item.name}({item.arguments})")
             elif item.type == "tool_result":

@@ -246,7 +246,7 @@ class TaskMemoryManager:
         for event in events:
             for item in event.content:
                 if isinstance(item, Message):
-                    lines.append(f"[{item.role}]: {item.content}")
+                    lines.append(f"[{item.role}]: {item.content.strip()}")                   
                 elif isinstance(item, ToolCall):
                     lines.append(f"[Tool Call]: {item.name}({item.arguments})")
                 elif isinstance(item, ToolResult):
@@ -254,34 +254,6 @@ class TaskMemoryManager:
                     lines.append(f"[Tool Result]: {item.name} -> {content_preview}")
         return "\n".join(lines)
 
-
-    # Listing 6.31 Implementing memory extraction
-    async def _extract_memory(self, execution_history: str):
-        """Extract structured memory from execution history"""
-        prompt = TASK_MEMORY_EXTRACTION_PROMPT.format(execution_history=execution_history)
-
-        try:
-            return await self.llm_client.ask(
-                prompt=prompt,
-                response_format=TaskMemory,
-            )
-        except Exception as e:
-            print(f"Memory extraction failed: {e}")
-            return None
-
-    def _format_execution_history(self, events: list[Event]):
-        """Convert event list to text"""
-        lines = []
-        for event in events:
-            for item in event.content:
-                if isinstance(item, Message):
-                    lines.append(f"[{item.role}]: {item.content}")
-                elif isinstance(item, ToolCall):
-                    lines.append(f"[Tool Call]: {item.name}({item.arguments})")
-                elif isinstance(item, ToolResult):
-                    content_preview = str(item.content[0])[:500] if item.content else ""
-                    lines.append(f"[Tool Result]: {item.name} -> {content_preview}")
-        return "\n".join(lines)
 
     async def _is_duplicate(self, new_memory: TaskMemory, existing_results: dict):
         """Determine if a new memory duplicates an existing one. Returns a bool """
