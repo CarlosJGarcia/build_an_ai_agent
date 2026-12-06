@@ -2,6 +2,7 @@
 import os
 import sys
 import asyncio
+from rich.console import Console
 
 # Point Python to the folder one level up, named '04' so from scratch_agents import works
 import_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../04'))
@@ -52,6 +53,9 @@ MODEL_NAME = "nvidia/Qwen3.6-35B-A3B-NVFP4"
 
 # Async main
 async def main():
+    console = Console()
+    console.print ("\nAgent with memory", style="gold1") 
+
     llm = LlmClient(model=MODEL_NAME, temperature=0.0)
     memory_manager = TaskMemoryManager(llm_client=llm, collection_name="demo_memories")
 
@@ -67,10 +71,10 @@ async def main():
     )
 
     # --- RUN 1: Solve from scratch & save to ChromaDB ---
-    print("\n=== RUN 1: Empty Memory ===")
+    console.print("\nRun #1 with empty memory", style="gold1", highlight=False)
     result_1 = await agent.run("How much does it cost to ship 4 kg to Milan?")
     print_trace(result_1.context)
-    print(f"\nAnswer 1: {result_1.output}")
+    console.print(f"\nAnswer: {result_1.output.strip()}\n", style="gold1", highlight=False)
 
     memory_id = await memory_manager.save(result_1.context)
     print(f"Saved to ChromaDB with ID: {memory_id}")
@@ -90,8 +94,5 @@ async def main():
 
 # Main -> Run the async main
 if __name__ == "__main__":
-
-    print("\nHola, mundo!\n")
-
     asyncio.run(main())
 
