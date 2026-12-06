@@ -74,13 +74,16 @@ async def main():
     console.print("\nRun #1 with empty memory", style="gold1", highlight=False)
     result_1 = await agent.run("How much does it cost to ship 4 kg to Milan?")
     print_trace(result_1.context)
-    console.print(f"\nAnswer: {result_1.output.strip()}\n", style="gold1", highlight=False)
+    console.print(f"Answer: {result_1.output.strip()}\n", style="gold1", highlight=False)
 
     memory_id = await memory_manager.save(result_1.context)
-    print(f"Saved to ChromaDB with ID: {memory_id}")
+    console.print(f"Save context data to ChromaDB. ID: {memory_id}", style="gold1", highlight=False)
+    print(f"Context data:{result_1.context}\n")
 
     # Verify what ChromaDB stored
-    saved = await memory_manager.search("ship package", top_k=1)
+    string = "ship package"
+    console.print(f"Verify what ChromaDB stored. Query ChromaDB for: {string}", style="gold1", highlight=False)
+    saved = await memory_manager.search(string, top_k=1)
     if saved:
         print(f"ChromaDB summary : {saved[0].task_summary}")
         print(f"ChromaDB approach: {saved[0].approach}")
