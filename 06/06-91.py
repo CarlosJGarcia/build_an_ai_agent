@@ -89,10 +89,10 @@ async def main():
         print(f"ChromaDB approach: {saved[0].approach}")
 
     # --- RUN 2: Solve a similar task using ChromaDB recall ---
-    print("\n=== RUN 2: With ChromaDB Memory ===")
+    console.print("\nRun #2 with ChromaDB memory", style="gold1", highlight=False)
     result_2 = await agent.run("What is the shipping cost for 10 kg to Madrid?")
     print_trace(result_2.context)
-    print(f"\nAnswer 2: {result_2.output}")
+    console.print(f"Answer: {result_2.output.strip()}\n", style="gold1", highlight=False)
 
 
 # Main -> Run the async main

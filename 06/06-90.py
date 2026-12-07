@@ -22,7 +22,7 @@ console.print(f"\nCreate ChromaDB client", style="gold1")
 client = chromadb.Client()
 
 # Set up embedding function
-console.print(f"Using the embedding model in ollama ({EMBEDDING_MODEL_NAME}), setup the embedding function for the ChromaDB client", style="gold1", highlight=False )
+console.print(f"Configure the embedding function of the ChromaDB client to use the embedding model in ollama ({EMBEDDING_MODEL_NAME})", style="gold1", highlight=False )
 embedding_fn = OpenAIEmbeddingFunction(api_base=ollama_url, model_name=EMBEDDING_MODEL_NAME)                                           # OpenAIEmbeddingFunction() belongs to chromadb, not to the OpenAI API SDK
 
 # Create collection
