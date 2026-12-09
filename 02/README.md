@@ -2,7 +2,7 @@
 
 | File | Description | Date | Notes |
 |---------|------------------|----------------|-------|
-| version.py | Shows OS and Python | Completed | | |
+| version.py | Shows the versions of OS, Python, libraries, SDKs and other components used by the book | Completed | | |
 | 02-01.py | Get the response of a model from a system prompt and a question | Completed | OpenAI Chat Completions API |
 | 02-02.py | Demostrating that LLMs are stateless | | OpenAI |
 | 02-03.py | Conversation history | | OpenAI |
