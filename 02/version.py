@@ -1,3 +1,5 @@
+# Shows the versions of OS, Python, libraries, SDKs and other components used by the book
+
 import openai
 import chromadb
 import datasets
